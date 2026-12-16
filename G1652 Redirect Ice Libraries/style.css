@@ -527,6 +527,21 @@ body {
   color: #ffffff;
 }
 
+.win-stars {
+  margin-top: 8px;
+  font-size: 1.55rem;
+  letter-spacing: 0.16em;
+  color: #fbbf24;
+  text-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+}
+
+.win-best-line {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #7dd3fc;
+}
+
 /* Side Control Deck */
 .control-deck {
   display: flex;

@@ -60,6 +60,8 @@
   const winRecords = document.getElementById("win-records");
   const winSigns = document.getElementById("win-signs");
   const winTime = document.getElementById("win-time");
+  const winStarsRow = document.getElementById("win-stars-row");
+  const winBestLine = document.getElementById("win-best-line");
   const btnNextLevel = document.getElementById("btn-next-level");
 
   const gameoverReason = document.getElementById("gameover-reason");
@@ -720,7 +722,16 @@
 
     winRecords.textContent = `${totalRecords} / ${totalRecords}`;
     winSigns.textContent = String(state.signsUsed);
-    winTime.textContent = `${Math.ceil(state.elapsedTime)}s`;
+    winTime.textContent = `${elapsedRounded}s`;
+
+    if (winStarsRow) {
+      winStarsRow.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+      winStarsRow.setAttribute("aria-label", `${stars} out of 3 stars`);
+    }
+    if (winBestLine) {
+      const { entry, isNewBest } = winResult;
+      winBestLine.textContent = `${isNewBest ? "New Personal Best! " : ""}Best: ${entry.bestTime}s • ${entry.bestSigns} signs`;
+    }
 
     btnNextLevel.style.display = isFinalLevel ? "none" : "inline-flex";
     globalThis.ICE_AUDIO.playWin();
