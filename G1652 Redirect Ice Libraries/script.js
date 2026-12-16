@@ -70,6 +70,7 @@
   const dirButtons = Array.from(document.querySelectorAll(".dir-btn"));
   const btnMute = document.getElementById("btn-mute");
   const btnSpeed = document.getElementById("btn-speed");
+  const btnTogglePreview = document.getElementById("btn-toggle-preview");
 
   // =========================================================================
   // Mutable Game State
@@ -1699,6 +1700,12 @@
       return;
     }
 
+    if (lower === "p") {
+      event.preventDefault();
+      togglePathPreview();
+      return;
+    }
+
     if (lower === "r") {
       if (
         state.gameState === GAME_STATES.PLAYING ||
@@ -1838,12 +1845,31 @@
     btnSpeed.classList.toggle("is-active", spd > 1);
   }
 
+  function syncPreviewUI() {
+    if (!btnTogglePreview) return;
+    const on = Boolean(state.prefs.showPathPreview);
+    btnTogglePreview.innerHTML = `Path Preview: ${on ? "On" : "Off"} <kbd>P</kbd>`;
+    btnTogglePreview.setAttribute("aria-pressed", String(on));
+    btnTogglePreview.classList.toggle("is-active", on);
+  }
+
+  function togglePathPreview() {
+    state.prefs.showPathPreview = !state.prefs.showPathPreview;
+    globalThis.ICE_STORAGE.savePreferences(state.prefs);
+    syncPreviewUI();
+    setFeedback(`Path preview ${state.prefs.showPathPreview ? "enabled" : "hidden"}.`);
+  }
+
   if (btnMute) {
     btnMute.addEventListener("click", toggleMute);
   }
 
   if (btnSpeed) {
     btnSpeed.addEventListener("click", cycleGameSpeed);
+  }
+
+  if (btnTogglePreview) {
+    btnTogglePreview.addEventListener("click", togglePathPreview);
   }
 
   // =========================================================================
@@ -1854,6 +1880,7 @@
   loadCompletedLevels();
   syncMuteUI();
   syncSpeedUI();
+  syncPreviewUI();
   renderLevelSelectCards();
   loadLevel(0, false);
   // Return to main menu on initial load with Level 1 preview rendered behind overlay
