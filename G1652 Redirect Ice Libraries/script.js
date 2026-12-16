@@ -101,6 +101,16 @@
   };
 
   let lastFrameTime = 0;
+  const SPEED_STEPS = [1, 1.5, 2];
+
+  function cycleGameSpeed() {
+    const idx = SPEED_STEPS.indexOf(state.prefs.gameSpeed);
+    const next = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+    state.prefs.gameSpeed = next;
+    globalThis.ICE_STORAGE.savePreferences(state.prefs);
+    if (typeof syncSpeedUI === "function") syncSpeedUI();
+    setFeedback(`Simulation speed set to ${next}x.`, "ok");
+  }
 
   // =========================================================================
   // Initialization & Canvas HiDPI Setup
@@ -1413,12 +1423,13 @@
     updateParticles(dt);
 
     if (state.gameState === GAME_STATES.PLAYING) {
-      state.elapsedTime += dt;
-      updateSigns(dt);
-      updateMeltingTiles(dt);
+      const simDt = dt * (state.prefs.gameSpeed || 1);
+      state.elapsedTime += simDt;
+      updateSigns(simDt);
+      updateMeltingTiles(simDt);
       if (state.gameState === GAME_STATES.PLAYING) {
-        updateBlockers(dt);
-        updateAgents(dt);
+        updateBlockers(simDt);
+        updateAgents(simDt);
         updateHUD();
         checkLoseCondition();
       }
