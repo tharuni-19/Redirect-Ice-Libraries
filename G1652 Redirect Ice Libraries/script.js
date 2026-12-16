@@ -26,6 +26,7 @@
     OPPOSITE_DIR,
     PERPENDICULAR_DIRS,
     LEVELS,
+    calculateStars,
   } = globalThis.ICE_GAME_DATA;
 
   // =========================================================================
@@ -80,6 +81,8 @@
     activeOverlay: "menu", // menu | levelSelect | briefing | none
     currentLevelIndex: 0,
     completedLevels: new Set(),
+    levelStats: {},
+    lastWinSummary: null,
     prefs: globalThis.ICE_STORAGE.loadPreferences(),
 
     grid: [],
@@ -659,14 +662,53 @@
     }
   }
 
+  function getIceStabilityPct() {
+    const meltingTiles = [];
+    let meltedCount = 0;
+    let totalMeltable = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = state.grid[r]?.[c];
+        if (!t) continue;
+        if (t.type === TILE_TYPES.MELTING) {
+          meltingTiles.push(1 - t.meltProgress);
+          totalMeltable += 1;
+        } else if (t.type === TILE_TYPES.MELTED) {
+          meltedCount += 1;
+          totalMeltable += 1;
+        }
+      }
+    }
+
+    if (meltingTiles.length > 0) {
+      return Math.max(0, Math.round(Math.min(...meltingTiles) * 100));
+    }
+    if (totalMeltable > 0 && meltedCount === totalMeltable) {
+      return 0;
+    }
+    return 100;
+  }
+
   function triggerWin() {
     state.gameState = GAME_STATES.LEVEL_COMPLETE;
     state.activeOverlay = "none";
     state.completedLevels.add(state.currentLevelIndex);
     saveCompletedLevels();
-    updateLevelSelectBadges();
 
     const level = LEVELS[state.currentLevelIndex];
+    const stabilityPct = getIceStabilityPct();
+    const stars = calculateStars(level, state.signsUsed, stabilityPct);
+    const elapsedRounded = Math.max(1, Math.ceil(state.elapsedTime));
+    const winResult = globalThis.ICE_STORAGE.recordLevelWin(
+      state.levelStats,
+      state.currentLevelIndex,
+      elapsedRounded,
+      state.signsUsed,
+      stars
+    );
+    state.lastWinSummary = { stars, stabilityPct, ...winResult };
+
+    updateLevelSelectBadges();
     const totalRecords = state.records.length;
     const isFinalLevel = state.currentLevelIndex >= LEVELS.length - 1;
     const nextLevel = LEVELS[state.currentLevelIndex + 1];
@@ -944,6 +986,7 @@
 
   function loadCompletedLevels() {
     state.completedLevels = globalThis.ICE_STORAGE.loadCompletedLevels(LEVELS.length);
+    state.levelStats = globalThis.ICE_STORAGE.loadLevelStats(LEVELS.length);
   }
 
   function saveCompletedLevels() {
