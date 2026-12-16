@@ -377,6 +377,7 @@
     );
     if (rec) {
       rec.collected = true;
+      globalThis.ICE_AUDIO.playRecordCollect();
       spawnBurst(
         (rec.col + 0.5) * TILE_SIZE,
         (rec.row + 0.5) * TILE_SIZE,
@@ -392,6 +393,7 @@
     if (sign && sign.dir !== agent.dir) {
       agent.dir = sign.dir;
       sign.usesLeft -= 1;
+      globalThis.ICE_AUDIO.playRedirect();
       spawnBurst(
         (sign.col + 0.5) * TILE_SIZE,
         (sign.row + 0.5) * TILE_SIZE,
@@ -552,6 +554,7 @@
     }
 
     if (tileMeltedThisFrame) {
+      globalThis.ICE_AUDIO.playIceCrack();
       updateControlPanel();
       checkLoseCondition();
     }
@@ -637,6 +640,7 @@
     winTime.textContent = `${Math.ceil(state.elapsedTime)}s`;
 
     btnNextLevel.style.display = isFinalLevel ? "none" : "inline-flex";
+    globalThis.ICE_AUDIO.playWin();
     syncOverlays();
   }
 
@@ -645,6 +649,7 @@
     state.activeOverlay = "none";
     state.gameOverReason = reason;
     gameoverReason.textContent = reason;
+    globalThis.ICE_AUDIO.playGameOver();
     syncOverlays();
   }
 
@@ -672,6 +677,7 @@
       return false;
     }
     state.selectedTile = { row, col };
+    globalThis.ICE_AUDIO.playSelect();
     updateControlPanel();
     setFeedback(`Selected tile (${col + 1}, ${row + 1}). Choose direction and place sign.`, "ok");
     return true;
@@ -744,6 +750,7 @@
     state.signsRemaining -= 1;
     state.signsUsed += 1;
 
+    globalThis.ICE_AUDIO.playPlaceSign();
     spawnBurst((col + 0.5) * TILE_SIZE, (row + 0.5) * TILE_SIZE, "#38bdf8", 12);
     updateHUD();
     setFeedback(
@@ -1479,6 +1486,12 @@
       ) {
         togglePause();
       }
+      return;
+    }
+
+    if (lower === "m") {
+      event.preventDefault();
+      toggleMute();
       return;
     }
 
