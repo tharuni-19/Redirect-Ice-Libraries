@@ -69,6 +69,7 @@
 
   const dirButtons = Array.from(document.querySelectorAll(".dir-btn"));
   const btnMute = document.getElementById("btn-mute");
+  const btnSpeed = document.getElementById("btn-speed");
 
   // =========================================================================
   // Mutable Game State
@@ -1506,6 +1507,12 @@
       return;
     }
 
+    if (lower === "f") {
+      event.preventDefault();
+      cycleGameSpeed();
+      return;
+    }
+
     if (lower === "r") {
       if (
         state.gameState === GAME_STATES.PLAYING ||
@@ -1626,8 +1633,19 @@
     syncMuteUI();
   }
 
+  function syncSpeedUI() {
+    if (!btnSpeed) return;
+    const spd = state.prefs.gameSpeed || 1;
+    btnSpeed.textContent = `Speed: ${spd}x`;
+    btnSpeed.classList.toggle("is-active", spd > 1);
+  }
+
   if (btnMute) {
     btnMute.addEventListener("click", toggleMute);
+  }
+
+  if (btnSpeed) {
+    btnSpeed.addEventListener("click", cycleGameSpeed);
   }
 
   // =========================================================================
@@ -1637,6 +1655,7 @@
   initSnowflakes();
   loadCompletedLevels();
   syncMuteUI();
+  syncSpeedUI();
   renderLevelSelectCards();
   loadLevel(0, false);
   // Return to main menu on initial load with Level 1 preview rendered behind overlay
