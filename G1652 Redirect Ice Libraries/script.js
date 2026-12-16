@@ -1507,6 +1507,17 @@
     placeSignOnSelectedTile();
   });
 
+  const btnRecallSign = document.getElementById("btn-recall-sign");
+  if (btnRecallSign) {
+    btnRecallSign.addEventListener("click", () => {
+      if (!state.selectedTile) {
+        setFeedback("Select a tile with a sign first.", "warn");
+        return;
+      }
+      removeSignAt(state.selectedTile.row, state.selectedTile.col);
+    });
+  }
+
   window.addEventListener("keydown", (event) => {
     const key = event.key;
     const lower = key.toLowerCase();
@@ -1570,6 +1581,11 @@
     } else if (key === "Tab") {
       event.preventDefault();
       cycleSelectedTile();
+    } else if (key === "Backspace" || key === "Delete") {
+      event.preventDefault();
+      if (state.selectedTile) {
+        removeSignAt(state.selectedTile.row, state.selectedTile.col);
+      }
     }
   });
 
