@@ -137,6 +137,7 @@
     state.prefs.gameSpeed = next;
     globalThis.ICE_STORAGE.savePreferences(state.prefs);
     if (typeof syncSpeedUI === "function") syncSpeedUI();
+    globalThis.ICE_AUDIO.playToggle();
     setFeedback(`Simulation speed set to ${next}x.`, "ok");
   }
 
@@ -754,10 +755,12 @@
     if (!inBounds(row, col)) return false;
     const tile = getTile(row, col);
     if (!tile || tile.type === TILE_TYPES.WALL) {
+      globalThis.ICE_AUDIO.playInvalid();
       setFeedback("Bookshelves cannot hold directional signs. Pick an ice path tile.", "warn");
       return false;
     }
     if (tile.type === TILE_TYPES.MELTED) {
+      globalThis.ICE_AUDIO.playInvalid();
       setFeedback("That ice tile has melted! Pick a solid or unmelted tile.", "warn");
       return false;
     }
@@ -824,6 +827,7 @@
     }
 
     if (state.signsRemaining <= 0) {
+      globalThis.ICE_AUDIO.playInvalid();
       setFeedback("No directional signs remaining in this level!", "warn");
       return;
     }
@@ -2112,6 +2116,7 @@
     state.prefs.highContrast = !state.prefs.highContrast;
     globalThis.ICE_STORAGE.savePreferences(state.prefs);
     syncContrastUI();
+    globalThis.ICE_AUDIO.playToggle();
     setFeedback(`High-contrast mode ${state.prefs.highContrast ? "enabled" : "disabled"}.`);
   }
 
@@ -2127,6 +2132,7 @@
     state.prefs.showPathPreview = !state.prefs.showPathPreview;
     globalThis.ICE_STORAGE.savePreferences(state.prefs);
     syncPreviewUI();
+    globalThis.ICE_AUDIO.playToggle();
     setFeedback(`Path preview ${state.prefs.showPathPreview ? "enabled" : "hidden"}.`);
   }
 

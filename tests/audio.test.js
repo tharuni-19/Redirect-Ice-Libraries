@@ -14,6 +14,8 @@ test("audio sound methods safely no-op without Web Audio context", () => {
   audio.setMuted(false);
   assert.doesNotThrow(() => {
     audio.playSelect();
+    audio.playToggle();
+    audio.playInvalid();
     audio.playPlaceSign();
     audio.playRemoveSign();
     audio.playRedirect();
