@@ -75,6 +75,7 @@
   const dirButtons = Array.from(document.querySelectorAll(".dir-btn"));
   const btnMute = document.getElementById("btn-mute");
   const btnSpeed = document.getElementById("btn-speed");
+  const btnUndoSign = document.getElementById("btn-undo-sign");
   const btnTogglePreview = document.getElementById("btn-toggle-preview");
   const btnResetProgress = document.getElementById("btn-reset-progress");
 
@@ -826,6 +827,7 @@
     globalThis.ICE_AUDIO.playPlaceSign();
     spawnBurst((col + 0.5) * TILE_SIZE, (row + 0.5) * TILE_SIZE, "#38bdf8", 12);
     updateHUD();
+    updateControlPanel();
     setFeedback(
       `Placed ${state.selectedDirection} sign at (${col + 1}, ${row + 1}).`,
       "ok"
@@ -846,6 +848,7 @@
     spawnBurst((col + 0.5) * TILE_SIZE, (row + 0.5) * TILE_SIZE, "#a5f3fc", 10);
     spawnPopup((col + 0.5) * TILE_SIZE, row * TILE_SIZE + 14, "+1 Sign", "#6ee7b7");
     updateHUD();
+    updateControlPanel();
     setFeedback(`Recalled sign at (${col + 1}, ${row + 1}). +1 sign refunded.`, "ok");
     return true;
   }
@@ -888,11 +891,18 @@
     state.feedbackTimer = 4.0;
   }
 
+  function hasUndoableSign() {
+    return state.signHistory.some((entry) => Boolean(getSignAt(entry.row, entry.col)));
+  }
+
   function updateControlPanel() {
     if (state.selectedTile && isTilePlaceable(state.selectedTile.row, state.selectedTile.col)) {
       selectedTileLabel.textContent = `Col ${state.selectedTile.col + 1}, Row ${state.selectedTile.row + 1}`;
     } else {
       selectedTileLabel.textContent = "Select a path tile";
+    }
+    if (btnUndoSign) {
+      btnUndoSign.disabled = !hasUndoableSign();
     }
   }
 
@@ -1942,6 +1952,10 @@
 
   if (btnTogglePreview) {
     btnTogglePreview.addEventListener("click", togglePathPreview);
+  }
+
+  if (btnUndoSign) {
+    btnUndoSign.addEventListener("click", undoLastSign);
   }
 
   let resetConfirmTimer = null;
