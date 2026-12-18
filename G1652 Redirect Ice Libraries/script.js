@@ -446,6 +446,10 @@
       );
       if (sign.usesLeft <= 0) {
         state.signs = state.signs.filter((s) => s !== sign);
+        state.signHistory = state.signHistory.filter(
+          (h) => !(h.row === sign.row && h.col === sign.col)
+        );
+        updateControlPanel();
       }
     }
 
@@ -573,6 +577,10 @@
           8
         );
         state.signs.splice(i, 1);
+        state.signHistory = state.signHistory.filter(
+          (h) => !(h.row === sign.row && h.col === sign.col)
+        );
+        updateControlPanel();
       }
     }
   }
@@ -842,6 +850,7 @@
       return false;
     }
     state.signs = state.signs.filter((s) => s !== sign);
+    state.signHistory = state.signHistory.filter((h) => !(h.row === row && h.col === col));
     state.signsRemaining += 1;
     state.signsUsed = Math.max(0, state.signsUsed - 1);
     globalThis.ICE_AUDIO.playRemoveSign();
