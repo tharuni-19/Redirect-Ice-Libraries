@@ -1837,6 +1837,12 @@
       return;
     }
 
+    if (lower === "h") {
+      event.preventDefault();
+      toggleHighContrast();
+      return;
+    }
+
     if (lower === "r") {
       if (
         state.gameState === GAME_STATES.PLAYING ||
