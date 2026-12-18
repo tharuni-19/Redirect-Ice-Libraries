@@ -930,24 +930,13 @@
     updateTileInspector();
   }
 
-  function updateTileInspector() {
-    if (!tileInspector) return;
-    const target = state.hoverTile || state.selectedTile;
-    if (!target || !inBounds(target.row, target.col)) {
-      tileInspector.textContent = "Hover any tile to inspect its status.";
-      return;
-    }
-    const tile = getTile(target.row, target.col);
-    if (!tile) return;
-    const coord = `(${target.col + 1}, ${target.row + 1})`;
-    if (tile.type === TILE_TYPES.WALL) {
-      tileInspector.textContent = `${coord} • Bookshelf Wall`;
-      return;
-    }
-    if (tile.type === TILE_TYPES.MELTED) {
-      tileInspector.textContent = `${coord} • Melted Abyss`;
-      return;
-    }
+  function describeTileStatus(row, col) {
+    if (!inBounds(row, col)) return "";
+    const tile = getTile(row, col);
+    if (!tile) return "";
+    const coord = `(${col + 1}, ${row + 1})`;
+    if (tile.type === TILE_TYPES.WALL) return `${coord} • Bookshelf Wall`;
+    if (tile.type === TILE_TYPES.MELTED) return `${coord} • Melted Abyss`;
     const parts = [coord];
     if (tile.type === TILE_TYPES.MELTING) {
       const pct = Math.max(0, Math.round((1 - tile.meltProgress) * 100));
@@ -955,11 +944,21 @@
     } else {
       parts.push("Solid Ice");
     }
-    const sign = getSignAt(target.row, target.col);
+    const sign = getSignAt(row, col);
     if (sign) {
       parts.push(`Sign: ${sign.dir} (${Math.ceil(sign.timeLeft)}s)`);
     }
-    tileInspector.textContent = parts.join(" • ");
+    return parts.join(" • ");
+  }
+
+  function updateTileInspector() {
+    if (!tileInspector) return;
+    const target = state.hoverTile || state.selectedTile;
+    if (!target || !inBounds(target.row, target.col)) {
+      tileInspector.textContent = "Hover any tile to inspect its status.";
+      return;
+    }
+    tileInspector.textContent = describeTileStatus(target.row, target.col) || "Hover any tile to inspect its status.";
   }
 
   function updateHUD() {
@@ -1202,6 +1201,28 @@
     drawBlockers();
     drawAgents();
     drawParticlesAndSnow();
+    drawCanvasHoverBadge();
+  }
+
+  function drawCanvasHoverBadge() {
+    if (state.gameState !== GAME_STATES.PLAYING || !state.hoverTile) return;
+    const label = describeTileStatus(state.hoverTile.row, state.hoverTile.col);
+    if (!label) return;
+    ctx.save();
+    ctx.font = "600 11px 'Segoe UI', sans-serif";
+    const padX = 10;
+    const width = Math.ceil(ctx.measureText(label).width) + padX * 2;
+    ctx.fillStyle = "rgba(3, 11, 26, 0.82)";
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.38)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(10, 10, width, 24, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#e0f2fe";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 10 + padX, 22);
+    ctx.restore();
   }
 
   function predictAgentPath(agent, maxSteps = 6) {
