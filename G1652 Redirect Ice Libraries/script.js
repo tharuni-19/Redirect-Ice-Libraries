@@ -948,30 +948,7 @@
     hudRecords.textContent = `${collected} / ${total}`;
     hudSigns.textContent = String(state.signsRemaining);
 
-    // Ice stability indicator: track the lowest remaining stability of melting tiles
-    const meltingTiles = [];
-    let meltedCount = 0;
-    let totalMeltable = 0;
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const t = state.grid[r]?.[c];
-        if (!t) continue;
-        if (t.type === TILE_TYPES.MELTING) {
-          meltingTiles.push(1 - t.meltProgress);
-          totalMeltable += 1;
-        } else if (t.type === TILE_TYPES.MELTED) {
-          meltedCount += 1;
-          totalMeltable += 1;
-        }
-      }
-    }
-
-    let stabilityPct = 100;
-    if (meltingTiles.length > 0) {
-      stabilityPct = Math.max(0, Math.round(Math.min(...meltingTiles) * 100));
-    } else if (totalMeltable > 0 && meltedCount === totalMeltable) {
-      stabilityPct = 0;
-    }
+    const stabilityPct = getIceStabilityPct();
 
     hudIceTimer.textContent = `${stabilityPct}%`;
     hudIceBar.style.width = `${stabilityPct}%`;
