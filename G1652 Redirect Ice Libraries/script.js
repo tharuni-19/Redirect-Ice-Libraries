@@ -308,21 +308,27 @@
     return null;
   }
 
+  const {
+    inBounds,
+    getTile: simGetTile,
+    isTileWalkable: simIsTileWalkable,
+    isBlockerAtOrEntering: simIsBlockerAtOrEntering,
+    getSignAt: simGetSignAt,
+    computeIceStabilityPct,
+    areRemainingRecordsReachable,
+    predictAgentPath: simPredictAgentPath,
+    formatElapsedTime,
+  } = globalThis.ICE_SIMULATION;
+
   // =========================================================================
   // Tile & Collision Helpers
   // =========================================================================
-  function inBounds(r, c) {
-    return r >= 0 && r < ROWS && c >= 0 && c < COLS;
-  }
-
   function getTile(r, c) {
-    if (!inBounds(r, c)) return null;
-    return state.grid[r][c];
+    return simGetTile(state.grid, r, c);
   }
 
   function isTileWalkable(r, c) {
-    const tile = getTile(r, c);
-    return tile !== null && tile.type !== TILE_TYPES.WALL && tile.type !== TILE_TYPES.MELTED;
+    return simIsTileWalkable(state.grid, r, c);
   }
 
   function isTilePlaceable(r, c) {
@@ -330,13 +336,11 @@
   }
 
   function isBlockerAtOrEntering(r, c) {
-    return state.blockers.some(
-      (b) => (b.row === r && b.col === c) || (b.targetRow === r && b.targetCol === c)
-    );
+    return simIsBlockerAtOrEntering(state.blockers, r, c);
   }
 
   function getSignAt(r, c) {
-    return state.signs.find((s) => s.row === r && s.col === c) || null;
+    return simGetSignAt(state.signs, r, c);
   }
 
   // =========================================================================
@@ -624,71 +628,22 @@
     const remainingRecords = state.records.filter((r) => !r.collected);
     if (remainingRecords.length === 0) return;
 
-    const activeAgents = state.agents.filter((a) => !a.trapped);
-    if (activeAgents.length === 0) {
+    const { reachable, activeAgents } = areRemainingRecordsReachable(
+      state.grid,
+      state.agents,
+      state.records
+    );
+    if (activeAgents === 0) {
       triggerGameOver("All frost scholars became trapped on melted or blocked ice.");
       return;
     }
-
-    // BFS over statically walkable tiles (PATH + unmelted MELTING) from all active agents
-    const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
-    const queue = [];
-
-    for (const agent of activeAgents) {
-      if (isTileWalkable(agent.row, agent.col) && !visited[agent.row][agent.col]) {
-        visited[agent.row][agent.col] = true;
-        queue.push([agent.row, agent.col]);
-      }
-      if (isTileWalkable(agent.targetRow, agent.targetCol) && !visited[agent.targetRow][agent.targetCol]) {
-        visited[agent.targetRow][agent.targetCol] = true;
-        queue.push([agent.targetRow, agent.targetCol]);
-      }
-    }
-
-    let head = 0;
-    while (head < queue.length) {
-      const [r, c] = queue[head++];
-      for (const dir of Object.values(DIRECTIONS)) {
-        const nr = r + dir.dr;
-        const nc = c + dir.dc;
-        if (isTileWalkable(nr, nc) && !visited[nr][nc]) {
-          visited[nr][nc] = true;
-          queue.push([nr, nc]);
-        }
-      }
-    }
-
-    const unreachable = remainingRecords.some((rec) => !visited[rec.row][rec.col]);
-    if (unreachable) {
+    if (!reachable) {
       triggerGameOver("Required library records became unreachable as the ice floors melted.");
     }
   }
 
   function getIceStabilityPct() {
-    const meltingTiles = [];
-    let meltedCount = 0;
-    let totalMeltable = 0;
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const t = state.grid[r]?.[c];
-        if (!t) continue;
-        if (t.type === TILE_TYPES.MELTING) {
-          meltingTiles.push(1 - t.meltProgress);
-          totalMeltable += 1;
-        } else if (t.type === TILE_TYPES.MELTED) {
-          meltedCount += 1;
-          totalMeltable += 1;
-        }
-      }
-    }
-
-    if (meltingTiles.length > 0) {
-      return Math.max(0, Math.round(Math.min(...meltingTiles) * 100));
-    }
-    if (totalMeltable > 0 && meltedCount === totalMeltable) {
-      return 0;
-    }
-    return 100;
+    return computeIceStabilityPct(state.grid);
   }
 
   function triggerWin() {
@@ -1157,40 +1112,7 @@
   }
 
   function predictAgentPath(agent, maxSteps = 6) {
-    const points = [];
-    let r = agent.moving ? agent.targetRow : agent.row;
-    let c = agent.moving ? agent.targetCol : agent.col;
-    let dir = agent.dir;
-    const consumedSigns = new Set();
-
-    for (let step = 0; step < maxSteps; step++) {
-      if (!isTileWalkable(r, c)) break;
-      points.push({ row: r, col: c });
-
-      const sign = getSignAt(r, c);
-      const signKey = `${r},${c}`;
-      if (sign && !consumedSigns.has(signKey) && sign.dir !== dir) {
-        dir = sign.dir;
-        consumedSigns.add(signKey);
-      }
-
-      const candidates = [dir, OPPOSITE_DIR[dir], ...PERPENDICULAR_DIRS[dir]];
-      let moved = false;
-      for (const cand of candidates) {
-        const d = DIRECTIONS[cand];
-        const nr = r + d.dr;
-        const nc = c + d.dc;
-        if (isTileWalkable(nr, nc)) {
-          dir = cand;
-          r = nr;
-          c = nc;
-          moved = true;
-          break;
-        }
-      }
-      if (!moved) break;
-    }
-    return points;
+    return simPredictAgentPath(state.grid, state.signs, agent, maxSteps);
   }
 
   function drawPathPreviews() {
