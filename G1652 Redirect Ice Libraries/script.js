@@ -68,6 +68,7 @@
 
   const gameoverReason = document.getElementById("gameover-reason");
   const selectedTileLabel = document.getElementById("selected-tile-label");
+  const tileInspector = document.getElementById("tile-inspector");
   const dirCenterPreview = document.getElementById("dir-center-preview");
   const controlFeedback = document.getElementById("control-feedback");
   const legendSignTTL = document.getElementById("legend-sign-ttl");
@@ -914,6 +915,39 @@
     if (btnUndoSign) {
       btnUndoSign.disabled = !hasUndoableSign();
     }
+    updateTileInspector();
+  }
+
+  function updateTileInspector() {
+    if (!tileInspector) return;
+    const target = state.hoverTile || state.selectedTile;
+    if (!target || !inBounds(target.row, target.col)) {
+      tileInspector.textContent = "Hover any tile to inspect its status.";
+      return;
+    }
+    const tile = getTile(target.row, target.col);
+    if (!tile) return;
+    const coord = `(${target.col + 1}, ${target.row + 1})`;
+    if (tile.type === TILE_TYPES.WALL) {
+      tileInspector.textContent = `${coord} • Bookshelf Wall`;
+      return;
+    }
+    if (tile.type === TILE_TYPES.MELTED) {
+      tileInspector.textContent = `${coord} • Melted Abyss`;
+      return;
+    }
+    const parts = [coord];
+    if (tile.type === TILE_TYPES.MELTING) {
+      const pct = Math.max(0, Math.round((1 - tile.meltProgress) * 100));
+      parts.push(`Melting Ice (${pct}%)`);
+    } else {
+      parts.push("Solid Ice");
+    }
+    const sign = getSignAt(target.row, target.col);
+    if (sign) {
+      parts.push(`Sign: ${sign.dir} (${Math.ceil(sign.timeLeft)}s)`);
+    }
+    tileInspector.textContent = parts.join(" • ");
   }
 
   function updateHUD() {
@@ -1700,6 +1734,7 @@
         updateBlockers(simDt);
         updateAgents(simDt);
         updateHUD();
+        updateTileInspector();
         checkLoseCondition();
       }
     }
@@ -1779,10 +1814,12 @@
       return;
     }
     state.hoverTile = canvasEventToGrid(event);
+    updateTileInspector();
   });
 
   canvas.addEventListener("mouseleave", () => {
     state.hoverTile = null;
+    updateTileInspector();
   });
 
   dirButtons.forEach((btn) => {
